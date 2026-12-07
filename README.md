@@ -1,9 +1,5 @@
 # Quick-Commerce 10-Min Delivery SLA, MLflow & GenAI Lakehouse (Databricks)
 
-An end-to-end **Streaming Data Engineering, Machine Learning, and Generative AI** project built 100% on **Databricks Free Edition (Serverless)** using **PySpark Structured Streaming**, **Auto Loader (`cloudFiles`)**, **Delta Lake**, **Unity Catalog**, **MLflow**, **Databricks SQL AI Functions**, **Lakeflow Jobs**, and **AI/BI Dashboards**.
-
----
-
 ## Architecture Overview
 
 ```text
