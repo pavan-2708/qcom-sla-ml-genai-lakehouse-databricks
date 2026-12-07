@@ -1,0 +1,790 @@
+{
+  "datasets": [
+    {
+      "name": "e98c6ee1",
+      "displayName": "ds_qcom_sla_15m",
+      "queryLines": [
+        "SELECT\r\n",
+        "  window_start,\r\n",
+        "  window_end,\r\n",
+        "  city,\r\n",
+        "  store_id,\r\n",
+        "  total_orders,\r\n",
+        "  sla_breached_orders,\r\n",
+        "  sla_breach_pct,\r\n",
+        "  avg_delivery_mins,\r\n",
+        "  total_gmv_inr\r\n",
+        "FROM workspace.qcom_lakehouse.gold_darkstore_15m_sla\r\n",
+        "ORDER BY window_start, city, store_id;"
+      ]
+    },
+    {
+      "name": "806d17e8",
+      "displayName": "ds_qcom_orders_eta",
+      "queryLines": [
+        "SELECT\r\n",
+        "  order_id,\r\n",
+        "  store_id,\r\n",
+        "  city,\r\n",
+        "  placed_ts,\r\n",
+        "  sla_status,\r\n",
+        "  distance_km,\r\n",
+        "  CASE WHEN is_raining = 1 THEN 'Rain' ELSE 'Clear' END AS weather,\r\n",
+        "  total_delivery_mins,\r\n",
+        "  predicted_eta_mins,\r\n",
+        "  eta_error_mins\r\n",
+        "FROM workspace.qcom_lakehouse.gold_eta_predictions\r\n",
+        "ORDER BY placed_ts;"
+      ]
+    },
+    {
+      "name": "ab1207cf",
+      "displayName": "ds_qcom_stockouts",
+      "queryLines": [
+        "SELECT\r\n",
+        "  snapshot_ts,\r\n",
+        "  city,\r\n",
+        "  store_id,\r\n",
+        "  sku,\r\n",
+        "  sku_name,\r\n",
+        "  category,\r\n",
+        "  stock_on_hand,\r\n",
+        "  reorder_threshold,\r\n",
+        "  stock_status,\r\n",
+        "  CASE WHEN stock_status = 'OUT_OF_STOCK' THEN 1 ELSE 0 END AS is_out_of_stock\r\n",
+        "FROM workspace.qcom_lakehouse.gold_inventory_stockouts\r\n",
+        "ORDER BY stock_on_hand ASC, city, store_id;"
+      ]
+    },
+    {
+      "name": "97b482e5",
+      "displayName": "ds_qcom_ai_feedback",
+      "queryLines": [
+        "SELECT\r\n",
+        "  feedback_id,\r\n",
+        "  order_id,\r\n",
+        "  store_id,\r\n",
+        "  city,\r\n",
+        "  created_at,\r\n",
+        "  ai_issue_category,\r\n",
+        "  ai_short_summary,\r\n",
+        "  feedback_text\r\n",
+        "FROM workspace.qcom_lakehouse.gold_feedback_ai_enriched\r\n",
+        "ORDER BY created_at DESC;"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "816f5d88",
+      "displayName": "Untitled page",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_gmv",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e98c6ee1",
+                  "fields": [
+                    {
+                      "name": "sum(total_gmv_inr)",
+                      "expression": "SUM(`total_gmv_inr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total GMV (₹)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_gmv_inr)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_delivery",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e98c6ee1",
+                  "fields": [
+                    {
+                      "name": "avg(avg_delivery_mins)",
+                      "expression": "AVG(`avg_delivery_mins`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Avg Delivery Time (Mins)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(avg_delivery_mins)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_oos_skus",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ab1207cf",
+                  "fields": [
+                    {
+                      "name": "sum(is_out_of_stock)",
+                      "expression": "SUM(`is_out_of_stock`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Out-of-Stock SKUs"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_out_of_stock)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sla_breached_by_window",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e98c6ee1",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "window_start",
+                      "expression": "`window_start`"
+                    },
+                    {
+                      "name": "sum(sla_breached_orders)",
+                      "expression": "SUM(`sla_breached_orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "15-Min SLA Breached Orders"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "window_start",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(sla_breached_orders)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "store_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "stockout_monitor_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ab1207cf",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "sku",
+                      "expression": "`sku`"
+                    },
+                    {
+                      "name": "sku_name",
+                      "expression": "`sku_name`"
+                    },
+                    {
+                      "name": "stock_on_hand",
+                      "expression": "`stock_on_hand`"
+                    },
+                    {
+                      "name": "stock_status",
+                      "expression": "`stock_status`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Dark-Store Stockout Monitor"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "city"
+                  },
+                  {
+                    "fieldName": "store_id"
+                  },
+                  {
+                    "fieldName": "sku"
+                  },
+                  {
+                    "fieldName": "sku_name"
+                  },
+                  {
+                    "fieldName": "stock_on_hand"
+                  },
+                  {
+                    "fieldName": "stock_status"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "eta_distance_scatter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "806d17e8",
+                  "fields": [
+                    {
+                      "name": "weather",
+                      "expression": "`weather`"
+                    },
+                    {
+                      "name": "distance_km",
+                      "expression": "`distance_km`"
+                    },
+                    {
+                      "name": "total_delivery_mins",
+                      "expression": "`total_delivery_mins`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "MLflow ETA: Distance vs Actual Delivery Mins"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "distance_km",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "total_delivery_mins",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "weather",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "feedback_issue_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "97b482e5",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "ai_issue_category",
+                      "expression": "`ai_issue_category`"
+                    },
+                    {
+                      "name": "count(order_id)",
+                      "expression": "COUNT(`order_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "GenAI Customer Issue Breakdown"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ai_issue_category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "count(order_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "city",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "feedback_summary_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "97b482e5",
+                  "fields": [
+                    {
+                      "name": "order_id",
+                      "expression": "`order_id`"
+                    },
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "ai_issue_category",
+                      "expression": "`ai_issue_category`"
+                    },
+                    {
+                      "name": "ai_short_summary",
+                      "expression": "`ai_short_summary`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "AI-Summarized Delivery Feedback"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "order_id"
+                  },
+                  {
+                    "fieldName": "store_id"
+                  },
+                  {
+                    "fieldName": "ai_issue_category"
+                  },
+                  {
+                    "fieldName": "ai_short_summary"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "city_filter",
+            "queries": [
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257da6d16e68c59056a9d11ca36_city",
+                "query": {
+                  "datasetName": "e98c6ee1",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "city_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257e47314ea80d0f04e957aa72a_city",
+                "query": {
+                  "datasetName": "806d17e8",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "city_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257f55b1240812ce733e57715e3_city",
+                "query": {
+                  "datasetName": "ab1207cf",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "city_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257fc62152ca6dbea23a39f8c16_city",
+                "query": {
+                  "datasetName": "97b482e5",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "city_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "City"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "city",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257da6d16e68c59056a9d11ca36_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257e47314ea80d0f04e957aa72a_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257f55b1240812ce733e57715e3_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257fc62152ca6dbea23a39f8c16_city"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "dark_store_filter",
+            "queries": [
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257da6d16e68c59056a9d11ca36_store_id",
+                "query": {
+                  "datasetName": "e98c6ee1",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "store_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257e47314ea80d0f04e957aa72a_store_id",
+                "query": {
+                  "datasetName": "806d17e8",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "store_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257f55b1240812ce733e57715e3_store_id",
+                "query": {
+                  "datasetName": "ab1207cf",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "store_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257fc62152ca6dbea23a39f8c16_store_id",
+                "query": {
+                  "datasetName": "97b482e5",
+                  "fields": [
+                    {
+                      "name": "store_id",
+                      "expression": "`store_id`"
+                    },
+                    {
+                      "name": "store_id_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Dark Store"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "store_id",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257da6d16e68c59056a9d11ca36_store_id"
+                  },
+                  {
+                    "fieldName": "store_id",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257e47314ea80d0f04e957aa72a_store_id"
+                  },
+                  {
+                    "fieldName": "store_id",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257f55b1240812ce733e57715e3_store_id"
+                  },
+                  {
+                    "fieldName": "store_id",
+                    "queryName": "dashboards/01f1f257ca10197282270f6effa36273/datasets/01f1f257fc62152ca6dbea23a39f8c16_store_id"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
